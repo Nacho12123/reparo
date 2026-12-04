@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react'
-import { BrowserRouter, Navigate, NavLink, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Link, Navigate, NavLink, Route, Routes } from 'react-router-dom'
 import { DEMO_MODE } from './api'
 import { AuthProvider } from './auth'
+import { IconList, IconPlan, IconReport, Mark } from './components/Icons'
 import { resetDemo } from './demo/demoApi'
-import { useAuth } from './useAuth'
 import { ROLE_LABEL } from './labels'
 import Dashboard from './pages/Dashboard'
 import IncidentDetail from './pages/IncidentDetail'
@@ -11,33 +11,7 @@ import Incidents from './pages/Incidents'
 import Login from './pages/Login'
 import Report from './pages/Report'
 import type { Role } from './types'
-
-function Layout({ children }: { children: ReactNode }) {
-  const { user, logout } = useAuth()
-  const canSeeMetrics = user?.role === 'admin' || user?.role === 'technician'
-  return (
-    <div className="shell">
-      {DEMO_MODE && <DemoBanner />}
-      <header className="topbar">
-        <NavLink to="/" className="brand">
-          <span className="brand-mark">R</span> Reparo
-        </NavLink>
-        <nav>
-          {canSeeMetrics && <NavLink to="/panel">Panel</NavLink>}
-          <NavLink to="/incidencias">{user?.role === 'reporter' ? 'Mis reportes' : 'Incidencias'}</NavLink>
-          <NavLink to="/reportar">Reportar</NavLink>
-        </nav>
-        <div className="user">
-          <span>
-            {user?.name} <span className="muted small">· {user && ROLE_LABEL[user.role]}</span>
-          </span>
-          <button className="btn btn-ghost" onClick={logout}>Salir</button>
-        </div>
-      </header>
-      <main>{children}</main>
-    </div>
-  )
-}
+import { useAuth } from './useAuth'
 
 function DemoBanner() {
   function reset() {
@@ -46,8 +20,41 @@ function DemoBanner() {
   }
   return (
     <div className="demo-banner">
-      Demo: los datos son ficticios y tus cambios se guardan solo en este navegador.
+      Estás en la demo: los datos son ficticios y tus cambios se guardan solo en este navegador.
       <button className="link" onClick={reset}>Reiniciar datos</button>
+    </div>
+  )
+}
+
+function Layout({ children }: { children: ReactNode }) {
+  const { user, logout } = useAuth()
+  const canSeeMetrics = user?.role === 'admin' || user?.role === 'technician'
+  const listLabel = user?.role === 'reporter' ? 'Mis reportes' : user?.role === 'technician' ? 'Mis trabajos' : 'Incidencias'
+  return (
+    <div className="shell">
+      <aside className="sidebar">
+        <Link to="/" className="brand">
+          <Mark /> Reparo
+        </Link>
+        <nav className="side-nav" aria-label="Principal">
+          {canSeeMetrics && (
+            <NavLink to="/panel"><IconPlan /> Panel</NavLink>
+          )}
+          <NavLink to="/incidencias" end><IconList /> {listLabel}</NavLink>
+          <NavLink to="/reportar"><IconReport /> Reportar</NavLink>
+        </nav>
+        <div className="side-user">
+          <div>
+            <strong>{user?.name}</strong>
+            <span>{user && ROLE_LABEL[user.role]}</span>
+          </div>
+          <button className="btn" onClick={logout}>Salir</button>
+        </div>
+      </aside>
+      <div className="main">
+        {DEMO_MODE && <DemoBanner />}
+        <main>{children}</main>
+      </div>
     </div>
   )
 }

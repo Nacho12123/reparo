@@ -118,6 +118,12 @@ class WeekItem(BaseModel):
     resolved: int
 
 
+class BuildingItem(BaseModel):
+    building: str
+    open: int
+    critical: int
+
+
 class Metrics(BaseModel):
     total: int
     open: int
@@ -128,4 +134,5 @@ class Metrics(BaseModel):
     by_category: list[CountItem]
     by_priority: list[CountItem]
     top_locations: list[CountItem]
+    buildings: list[BuildingItem]
     weekly: list[WeekItem]

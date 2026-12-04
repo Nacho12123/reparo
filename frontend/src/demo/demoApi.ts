@@ -231,6 +231,7 @@ export function createDemoApi(getToken: () => string | null): Api {
         .filter((i) => params.only_open !== 'true' || OPEN.includes(i.status))
         .filter((i) => !params.category || i.category === params.category)
         .filter((i) => !params.priority || i.priority === params.priority)
+        .filter((i) => !params.building || i.location.building === params.building)
         .filter((i) => !q || normalize(`${i.title} ${i.description}`).includes(q))
         .sort((a, b) => URGENCY[a.priority] - URGENCY[b.priority] || b.created_at.localeCompare(a.created_at))
       return delay({ items: items.map(summary), total: items.length })
@@ -363,6 +364,10 @@ export function computeMetrics(incidents: IncidentDetail[], now = Date.now(), we
     by_status: countBy(['abierta', 'asignada', 'en_progreso', 'resuelta', 'cerrada'], (i) => i.status),
     by_category: countBy(Object.keys(CATEGORY_LABEL) as Category[], (i) => i.category).sort((a, b) => b.count - a.count),
     by_priority: countBy(['baja', 'media', 'alta', 'critica'], (i) => i.priority),
+    buildings: [...new Set(incidents.map((i) => i.location.building))].sort().map((building) => {
+      const open = incidents.filter((i) => i.location.building === building && OPEN.includes(i.status))
+      return { building, open: open.length, critical: open.filter((i) => i.priority === 'critica').length }
+    }),
     top_locations: [...places].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([key, count]) => ({ key, count })),
     weekly: starts.map((start) => {
       const end = start + 7 * DAY

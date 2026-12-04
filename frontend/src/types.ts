@@ -71,6 +71,12 @@ export interface CountItem {
   count: number
 }
 
+export interface BuildingStat {
+  building: string
+  open: number
+  critical: number
+}
+
 export interface Metrics {
   total: number
   open: number
@@ -81,5 +87,6 @@ export interface Metrics {
   by_category: CountItem[]
   by_priority: CountItem[]
   top_locations: CountItem[]
+  buildings: BuildingStat[]
   weekly: { week_start: string; created: number; resolved: number }[]
 }

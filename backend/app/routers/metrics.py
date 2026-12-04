@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..models import Category, Incident, Location, Priority, Role, Status, User
-from ..schemas import CountItem, Metrics, WeekItem
+from ..schemas import BuildingItem, CountItem, Metrics, WeekItem
 from ..security import require_roles
 
 router = APIRouter(prefix="/api/metrics", tags=["métricas"])
@@ -54,6 +54,21 @@ def get_metrics(
         .limit(5)
     ).all()
 
+    # Incidencias pendientes por edificio, para el plano del establecimiento.
+    open_rows = db.execute(
+        select(Location.building, Incident.priority, func.count(Incident.id))
+        .join(Incident, Incident.location_id == Location.id)
+        .where(Incident.status.in_(OPEN))
+        .group_by(Location.building, Incident.priority)
+    ).all()
+    buildings: dict[str, BuildingItem] = {
+        b: BuildingItem(building=b, open=0, critical=0) for b in db.scalars(select(Location.building).distinct())
+    }
+    for building, priority, count in open_rows:
+        buildings[building].open += count
+        if priority is Priority.critica:
+            buildings[building].critical += count
+
     # Semanas de lunes a domingo, de la más antigua a la actual.
     monday = (now - timedelta(days=now.weekday())).replace(hour=0, minute=0, second=0, microsecond=0)
     starts = [monday - timedelta(weeks=i) for i in range(weeks - 1, -1, -1)]
@@ -80,5 +95,6 @@ def get_metrics(
         by_category=sorted(_counts(db, Incident.category, Category), key=lambda c: -c.count),
         by_priority=_counts(db, Incident.priority, Priority),
         top_locations=[CountItem(key=f"{b} · {n}", count=c) for b, n, c in top],
+        buildings=sorted(buildings.values(), key=lambda b: b.building),
         weekly=weekly,
     )

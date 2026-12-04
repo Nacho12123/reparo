@@ -105,6 +105,8 @@ def test_list_is_sorted_by_urgency_and_filters(client, doc, admin):
     assert [i["priority"] for i in items] == ["critica", "baja"]
     assert client.get("/api/incidents?category=electrico", headers=admin).json()["total"] == 1
     assert client.get("/api/incidents?q=rayada", headers=admin).json()["total"] == 1
+    assert client.get("/api/incidents?building=Pabellón A", headers=admin).json()["total"] == 2
+    assert client.get("/api/incidents?building=Gimnasio", headers=admin).json()["total"] == 0
 
 
 def test_classify_preview(client, doc):
@@ -123,6 +125,7 @@ def test_metrics(client, doc, admin, tech):
     assert m["avg_resolution_hours"] is not None
     assert sum(w["created"] for w in m["weekly"]) == 2
     assert m["top_locations"][0] == {"key": "Pabellón A · Sala 101", "count": 2}
+    assert m["buildings"] == [{"building": "Pabellón A", "open": 1, "critical": 0}]
 
 
 def test_admin_manages_users_and_locations(client, admin, doc):

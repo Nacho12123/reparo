@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
-import { useAuth } from '../useAuth'
 import { CategoryTag, PriorityBadge, StatusBadge } from '../components/Badges'
-import { CATEGORIES, CATEGORY_LABEL, PRIORITIES, PRIORITY_LABEL, STATUSES, STATUS_LABEL, timeAgo } from '../labels'
+import { CATEGORIES, CATEGORY_LABEL, PRIORITIES, PRIORITY_LABEL, STATUSES, STATUS_LABEL, folio, timeAgo } from '../labels'
 import type { Incident } from '../types'
+import { useAuth } from '../useAuth'
 
-const FILTERS = ['status', 'category', 'priority', 'q', 'only_open'] as const
+const FILTERS = ['status', 'category', 'priority', 'q', 'only_open', 'building'] as const
 
 export default function Incidents() {
   const { user } = useAuth()
@@ -47,72 +47,88 @@ export default function Incidents() {
     return () => clearTimeout(t)
   }, [search, setFilter])
 
-  const title =
-    user?.role === 'reporter' ? 'Mis reportes' : user?.role === 'technician' ? 'Mis trabajos' : 'Incidencias'
+  const title = user?.role === 'reporter' ? 'Mis reportes' : user?.role === 'technician' ? 'Mis trabajos' : 'Incidencias'
+  const subtitle =
+    user?.role === 'reporter'
+      ? 'Lo que has reportado y en qué estado está.'
+      : user?.role === 'technician'
+        ? 'Los trabajos asignados a ti, primero los más urgentes.'
+        : 'Todo lo reportado en el establecimiento, primero lo más urgente.'
 
   return (
     <div className="page">
-      <header className="page-head row-between">
+      <header className="page-head">
         <div>
           <h1>{title}</h1>
-          <p className="muted">Ordenadas por urgencia y luego por fecha.</p>
+          <p>{subtitle}</p>
         </div>
-        <Link to="/reportar" className="btn btn-primary">+ Reportar</Link>
+        <Link to="/reportar" className="btn btn-signal">Reportar un problema</Link>
       </header>
 
-      <div className="filters card">
-        <input type="search" placeholder="Buscar…" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Buscar" />
-        <select value={query.status} onChange={(e) => setFilter('status', e.target.value)} aria-label="Estado">
-          <option value="">Todos los estados</option>
-          {STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
-        </select>
-        <select value={query.category} onChange={(e) => setFilter('category', e.target.value)} aria-label="Categoría">
-          <option value="">Todas las categorías</option>
-          {CATEGORIES.map((c) => <option key={c} value={c}>{CATEGORY_LABEL[c]}</option>)}
-        </select>
-        <select value={query.priority} onChange={(e) => setFilter('priority', e.target.value)} aria-label="Prioridad">
-          <option value="">Todas las prioridades</option>
-          {PRIORITIES.map((p) => <option key={p} value={p}>{PRIORITY_LABEL[p]}</option>)}
-        </select>
-        <label className="check">
-          <input type="checkbox" checked={query.only_open === 'true'} onChange={(e) => setFilter('only_open', e.target.checked ? 'true' : '')} />
-          Solo pendientes
-        </label>
-      </div>
+      <section className="panel">
+        <div className="toolbar">
+          <input type="search" placeholder="Buscar por título o descripción" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Buscar" />
+          <select value={query.status} onChange={(e) => setFilter('status', e.target.value)} aria-label="Estado">
+            <option value="">Todos los estados</option>
+            {STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
+          </select>
+          <select value={query.category} onChange={(e) => setFilter('category', e.target.value)} aria-label="Categoría">
+            <option value="">Todas las categorías</option>
+            {CATEGORIES.map((c) => <option key={c} value={c}>{CATEGORY_LABEL[c]}</option>)}
+          </select>
+          <select value={query.priority} onChange={(e) => setFilter('priority', e.target.value)} aria-label="Prioridad">
+            <option value="">Todas las prioridades</option>
+            {PRIORITIES.map((p) => <option key={p} value={p}>{PRIORITY_LABEL[p]}</option>)}
+          </select>
+          <label className="check">
+            <input type="checkbox" checked={query.only_open === 'true'} onChange={(e) => setFilter('only_open', e.target.checked ? 'true' : '')} />
+            Solo pendientes
+          </label>
+        </div>
 
-      {error && <p className="error">{error}</p>}
-      {!data && !error && <p className="muted">Cargando…</p>}
-      {data && (
-        <>
-          <p className="muted small">{data.total} {data.total === 1 ? 'resultado' : 'resultados'}</p>
-          {data.items.length === 0 ? (
-            <div className="card empty">No hay incidencias con estos filtros.</div>
-          ) : (
-            <ul className="incident-list">
-              {data.items.map((i) => (
-                <li key={i.id}>
-                  <Link to={`/incidencias/${i.id}`} className={`incident-row card prio-edge-${i.priority}`}>
-                    <div className="incident-main">
-                      <div className="incident-title">
-                        <span className="muted">#{i.id}</span> {i.title}
-                      </div>
-                      <div className="muted small">
-                        {i.location.building} · {i.location.name} · {timeAgo(i.created_at)}
-                        {i.assignee && <> · {i.assignee.name}</>}
-                      </div>
-                    </div>
-                    <div className="incident-badges">
-                      <CategoryTag category={i.category} />
-                      <PriorityBadge priority={i.priority} />
-                      <StatusBadge status={i.status} />
-                    </div>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
-      )}
+        {data && (
+          <div className="list-meta">
+            <span>{data.total} {data.total === 1 ? 'incidencia' : 'incidencias'}</span>
+            {query.building && (
+              <span className="chip">
+                {query.building}
+                <button onClick={() => setFilter('building', '')} aria-label={`Quitar filtro ${query.building}`}>×</button>
+              </span>
+            )}
+          </div>
+        )}
+
+        {error && <p className="error panel-pad">{error}</p>}
+        {!data && !error && <p className="muted panel-pad">Cargando…</p>}
+        {data && data.items.length === 0 && (
+          <div className="empty">
+            <p>No hay incidencias con estos filtros.</p>
+            <Link to="/reportar" className="btn">Reportar un problema</Link>
+          </div>
+        )}
+        {data && data.items.length > 0 && (
+          <ul className="orders">
+            {data.items.map((i) => (
+              <li key={i.id}>
+                <Link to={`/incidencias/${i.id}`} className={`order p-${i.priority}`}>
+                  <span className="folio">{folio(i.id)}</span>
+                  <span className="order-text">
+                    <span className="order-title" style={{ display: 'block' }}>{i.title}</span>
+                    <span className="order-where" style={{ display: 'block' }}>
+                      {i.location.building}, {i.location.name}
+                      {i.assignee && user?.role !== 'technician' ? `. A cargo de ${i.assignee.name}` : ''}
+                    </span>
+                  </span>
+                  <CategoryTag category={i.category} />
+                  <PriorityBadge priority={i.priority} />
+                  <StatusBadge status={i.status} />
+                  <span className="order-age">{timeAgo(i.created_at)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   )
 }

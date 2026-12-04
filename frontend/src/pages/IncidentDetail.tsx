@@ -1,12 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { api, fileUrl } from '../api'
-import { useAuth } from '../useAuth'
 import { CategoryTag, PriorityBadge, StatusBadge } from '../components/Badges'
-import {
-  CATEGORIES, CATEGORY_LABEL, PRIORITIES, PRIORITY_LABEL, STATUSES, STATUS_LABEL, timeAgo,
-} from '../labels'
+import { CATEGORIES, CATEGORY_LABEL, PRIORITIES, PRIORITY_LABEL, STATUSES, STATUS_LABEL, folio, timeAgo } from '../labels'
 import type { IncidentDetail as Detail, Status, User } from '../types'
+import { useAuth } from '../useAuth'
+
+const fullDate = (iso: string) =>
+  new Date(iso).toLocaleString('es-CL', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
 
 export default function IncidentDetail() {
   const { id } = useParams()
@@ -38,9 +39,7 @@ export default function IncidentDetail() {
     }
   }
 
-  function update(changes: Record<string, unknown>) {
-    void run(() => api.updateIncident(Number(id), changes))
-  }
+  const update = (changes: Record<string, unknown>) => void run(() => api.updateIncident(Number(id), changes))
 
   function onComment(e: FormEvent) {
     e.preventDefault()
@@ -61,27 +60,24 @@ export default function IncidentDetail() {
     incident.ai_category && (incident.ai_category !== incident.category || incident.ai_priority !== incident.priority)
 
   return (
-    <div className="page detail">
-      <Link to="/incidencias" className="back">← Volver</Link>
-      {justCreated && <div className="notice">Reporte enviado. Te avisaremos aquí cuando haya novedades.</div>}
+    <div className="page">
+      <Link to="/incidencias" className="back">Volver a la lista</Link>
+      {justCreated && <div className="notice">Reporte enviado. Aquí verás cada avance.</div>}
 
-      <header className="page-head">
-        <div className="row wrap">
+      <header className="detail-head">
+        <span className="folio">{folio(incident.id)}</span>
+        <h1>{incident.title}</h1>
+        <div className="detail-tags">
           <StatusBadge status={incident.status} />
           <PriorityBadge priority={incident.priority} />
           <CategoryTag category={incident.category} />
         </div>
-        <h1><span className="muted">#{incident.id}</span> {incident.title}</h1>
-        <p className="muted">
-          {incident.location.building} · {incident.location.name} (piso {incident.location.floor}) · reportado por{' '}
-          {incident.reporter.name} {timeAgo(incident.created_at)}
-        </p>
       </header>
 
       <div className="detail-grid">
         <div className="stack">
-          <section className="card">
-            <h2>Descripción</h2>
+          <section className="panel panel-pad">
+            <h2 style={{ marginBottom: '0.6rem' }}>Qué pasa</h2>
             <p className="pre">{incident.description}</p>
             {incident.photo_url && (
               <a href={fileUrl(incident.photo_url)} target="_blank" rel="noreferrer">
@@ -90,51 +86,64 @@ export default function IncidentDetail() {
             )}
           </section>
 
-          <section className="card">
-            <h2>Historial</h2>
+          <section className="panel panel-pad">
+            <h2 style={{ marginBottom: '1rem' }}>Historial</h2>
             <ol className="timeline">
               {incident.events.map((ev) => (
                 <li key={ev.id} className={`tl-${ev.kind}`}>
                   <div className="tl-head">
                     <strong>{ev.user.name}</strong> <span className="muted small">{timeAgo(ev.created_at)}</span>
                   </div>
-                  <div className={ev.kind === 'comment' ? 'bubble' : 'muted'}>{ev.message}</div>
+                  <div className="tl-msg">{ev.message}</div>
                 </li>
               ))}
             </ol>
             <form onSubmit={onComment} className="row">
-              <input className="grow" value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Escribe un comentario…" maxLength={2000} aria-label="Comentario" />
+              <input className="grow" value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Agrega un comentario para el equipo" maxLength={2000} aria-label="Comentario" />
               <button className="btn" disabled={busy || !comment.trim()}>Comentar</button>
             </form>
           </section>
         </div>
 
         <aside className="stack">
-          {incident.ai_source && (
-            <section className="card ai-card">
+          <section className="panel panel-pad">
+            <dl className="facts">
+              <dt>Lugar</dt>
+              <dd>{incident.location.building}, {incident.location.name} (piso {incident.location.floor})</dd>
+              <dt>Reportó</dt>
+              <dd>{incident.reporter.name}</dd>
+              <dt>Fecha</dt>
+              <dd>{fullDate(incident.created_at)}</dd>
+              <dt>Responsable</dt>
+              <dd>{incident.assignee?.name ?? <span className="muted">Sin asignar</span>}</dd>
+              {incident.resolved_at && (
+                <>
+                  <dt>Resuelta</dt>
+                  <dd>{fullDate(incident.resolved_at)}</dd>
+                </>
+              )}
+            </dl>
+          </section>
+
+          {incident.ai_source && incident.ai_category && incident.ai_priority && (
+            <section className="panel panel-pad ai-note">
               <h2>Clasificación automática</h2>
               <p>
-                {CATEGORY_LABEL[incident.ai_category!]} · {PRIORITY_LABEL[incident.ai_priority!]}
-                {incident.ai_confidence !== null && <span className="muted"> · {Math.round(incident.ai_confidence * 100)} %</span>}
+                {CATEGORY_LABEL[incident.ai_category]}, prioridad {PRIORITY_LABEL[incident.ai_priority].toLowerCase()}
+                {incident.ai_confidence !== null && <span className="muted"> ({Math.round(incident.ai_confidence * 100)} % de confianza)</span>}
               </p>
-              <p className="muted small">
-                {incident.ai_source === 'ia' ? 'Sugerida por el modelo de IA.' : 'Sugerida por reglas automáticas.'}
-                {aiChanged ? ' Una persona la ajustó.' : ' Se mantuvo sin cambios.'}
+              <p className="muted small" style={{ marginTop: '0.35rem' }}>
+                {incident.ai_source === 'ia' ? 'Sugerida por el modelo de IA.' : 'Sugerida por las reglas automáticas.'}{' '}
+                {aiChanged ? 'Una persona la ajustó.' : 'Se mantuvo sin cambios.'}
               </p>
             </section>
           )}
 
-          <section className="card">
-            <h2>Responsable</h2>
-            <p>{incident.assignee?.name ?? <span className="muted">Sin asignar</span>}</p>
-            {incident.resolved_at && <p className="muted small">Resuelta {timeAgo(incident.resolved_at)}</p>}
-          </section>
-
           {isAdmin && (
-            <section className="card stack">
+            <section className="panel panel-pad stack">
               <h2>Gestionar</h2>
               <label>
-                Asignar a
+                Responsable
                 <select value={incident.assignee?.id ?? 0} disabled={busy} onChange={(e) => update({ assignee_id: Number(e.target.value) })}>
                   <option value={0}>Sin asignar</option>
                   {techs.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
@@ -146,27 +155,29 @@ export default function IncidentDetail() {
                   {STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
                 </select>
               </label>
-              <label>
-                Prioridad
-                <select value={incident.priority} disabled={busy} onChange={(e) => update({ priority: e.target.value })}>
-                  {PRIORITIES.map((p) => <option key={p} value={p}>{PRIORITY_LABEL[p]}</option>)}
-                </select>
-              </label>
-              <label>
-                Categoría
-                <select value={incident.category} disabled={busy} onChange={(e) => update({ category: e.target.value })}>
-                  {CATEGORIES.map((c) => <option key={c} value={c}>{CATEGORY_LABEL[c]}</option>)}
-                </select>
-              </label>
+              <div className="form-grid">
+                <label>
+                  Prioridad
+                  <select value={incident.priority} disabled={busy} onChange={(e) => update({ priority: e.target.value })}>
+                    {PRIORITIES.map((p) => <option key={p} value={p}>{PRIORITY_LABEL[p]}</option>)}
+                  </select>
+                </label>
+                <label>
+                  Categoría
+                  <select value={incident.category} disabled={busy} onChange={(e) => update({ category: e.target.value })}>
+                    {CATEGORIES.map((c) => <option key={c} value={c}>{CATEGORY_LABEL[c]}</option>)}
+                  </select>
+                </label>
+              </div>
             </section>
           )}
 
           {isAssignedTech && (
-            <section className="card stack">
-              <h2>Mi trabajo</h2>
+            <section className="panel panel-pad stack">
+              <h2>Tu trabajo</h2>
               {(['en_progreso', 'resuelta'] as Status[]).map((s) => (
                 <button key={s} className={`btn ${s === 'resuelta' ? 'btn-primary' : ''}`} disabled={busy || incident.status === s} onClick={() => update({ status: s })}>
-                  Marcar {STATUS_LABEL[s].toLowerCase()}
+                  {s === 'resuelta' ? 'Marcar como resuelta' : 'Empezar el trabajo'}
                 </button>
               ))}
             </section>

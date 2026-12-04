@@ -19,7 +19,7 @@ En muchos colegios, los problemas de infraestructura se informan de palabra, por
 4. **Mantención la resuelve** y todo queda en un historial con fechas y responsables.
 5. **El panel muestra métricas**: pendientes, críticas sin resolver, tiempo medio de resolución y los lugares con más problemas.
 
-![Panel de métricas](docs/panel.png)
+![Panel con el plano del establecimiento](docs/panel.png)
 
 ## Funcionalidades
 
@@ -30,7 +30,8 @@ En muchos colegios, los problemas de infraestructura se informan de palabra, por
 | **Sugerencia en vivo** | La categoría y la urgencia aparecen mientras se escribe el reporte, y la persona puede corregirlas. |
 | **Historial completo** | Cada cambio de estado, asignación y comentario queda registrado con autor y fecha. |
 | **Fotos seguras** | Se valida el contenido real del archivo (no solo la extensión) y su tamaño. |
-| **Panel de métricas** | Indicadores, tendencia semanal y distribución por categoría, prioridad, estado y lugar. |
+| **Plano del establecimiento** | Muestra las incidencias pendientes de cada edificio y marca los que tienen problemas críticos. Al tocar un edificio se abren sus incidencias. |
+| **Panel de métricas** | Indicadores, críticas que requieren atención, tendencia semanal y distribución por categoría y prioridad. |
 
 | Reportar con sugerencia de IA | Lista ordenada por urgencia |
 |---|---|
@@ -39,7 +40,7 @@ En muchos colegios, los problemas de infraestructura se informan de palabra, por
 ## Arquitectura
 
 ```
-frontend/   React 19 + TypeScript + Vite (sin librerías de UI ni de gráficos)
+frontend/   React 19 + TypeScript + Vite, con diseño propio (sin librerías de UI ni de gráficos)
 backend/    FastAPI + SQLAlchemy 2 + PostgreSQL, autenticación JWT con roles
             app/classifier.py   reglas + LLM con respaldo automático
             app/routers/        auth, ubicaciones, incidencias y métricas

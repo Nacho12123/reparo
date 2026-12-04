@@ -127,6 +127,7 @@ def list_incidents(
     category: Category | None = None,
     priority: Priority | None = None,
     location_id: int | None = None,
+    building: str | None = Query(default=None, max_length=80),
     q: str | None = Query(default=None, max_length=100),
     only_open: bool = False,
     limit: int = Query(default=50, ge=1, le=200),
@@ -145,6 +146,8 @@ def list_incidents(
         query = query.where(Incident.priority == priority)
     if location_id:
         query = query.where(Incident.location_id == location_id)
+    if building:
+        query = query.where(Incident.location.has(Location.building == building))
     if q:
         like = f"%{q.strip()}%"
         query = query.where(or_(Incident.title.ilike(like), Incident.description.ilike(like)))

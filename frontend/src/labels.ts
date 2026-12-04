@@ -59,3 +59,6 @@ export function formatHours(hours: number | null): string {
   if (hours < 48) return `${Math.round(hours)} h`
   return `${(hours / 24).toLocaleString('es-CL', { maximumFractionDigits: 1 })} días`
 }
+
+/** Número de incidencia con formato de folio: 7 → #007. */
+export const folio = (id: number) => `#${String(id).padStart(3, '0')}`

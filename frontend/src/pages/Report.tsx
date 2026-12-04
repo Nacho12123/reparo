@@ -69,11 +69,13 @@ export default function Report() {
   return (
     <div className="page narrow">
       <header className="page-head">
-        <h1>Reportar un problema</h1>
-        <p className="muted">Describe lo que pasa. La IA sugiere la categoría y la urgencia por ti.</p>
+        <div>
+          <h1>Reportar un problema</h1>
+          <p>Cuenta qué pasa y dónde. Reparo sugiere la categoría y la urgencia mientras escribes.</p>
+        </div>
       </header>
 
-      <form className="card stack" onSubmit={onSubmit}>
+      <form className="panel panel-pad stack" onSubmit={onSubmit}>
         <label>
           ¿Qué pasa?
           <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ej: Enchufe con chispa" required minLength={3} maxLength={140} />
@@ -103,34 +105,35 @@ export default function Report() {
         </label>
         {preview && <img src={preview} alt="Vista previa de la foto" className="photo-preview" />}
 
-        <div className={`ai-box ${shown ? 'ready' : ''}`} aria-live="polite">
-          <div className="ai-head">
-            <span className="ai-dot" /> Sugerencia {shown?.source === 'ia' ? 'de la IA' : 'automática'}
-          </div>
+        <div className={`verdict ${shown ? 'ready' : ''}`} aria-live="polite">
+          <span className="verdict-title">
+            {shown ? `Sugerencia ${shown.source === 'ia' ? 'de la IA' : 'automática'}` : 'Sugerencia automática'}
+          </span>
           {shown ? (
             <>
-              <p>
-                <strong>{CATEGORY_LABEL[shown.category]}</strong> · prioridad{' '}
-                <strong className={`prio-text-${shown.priority}`}>{PRIORITY_LABEL[shown.priority].toLowerCase()}</strong>{' '}
-                <span className="muted">({Math.round(shown.confidence * 100)} % de confianza)</span>
+              <span className="verdict-main">
+                {CATEGORY_LABEL[shown.category]}, prioridad{' '}
+                <span className={`prio-${shown.priority}`}>{PRIORITY_LABEL[shown.priority].toLowerCase()}</span>
+              </span>
+              <p className="muted small">
+                {shown.reason} Confianza: {Math.round(shown.confidence * 100)} %.
               </p>
-              <p className="muted small">{shown.reason}</p>
             </>
           ) : (
-            <p className="muted small">Escribe el problema y aparecerá aquí.</p>
+            <p className="muted small">Cuando describas el problema, aquí aparecerán la categoría y la urgencia sugeridas.</p>
           )}
-          <div className="row">
-            <label className="grow">
+          <div className="form-grid">
+            <label>
               Categoría
               <select value={category} onChange={(e) => setCategory(e.target.value as Category | '')}>
-                <option value="">Usar sugerencia</option>
+                <option value="">Usar la sugerencia</option>
                 {CATEGORIES.map((c) => <option key={c} value={c}>{CATEGORY_LABEL[c]}</option>)}
               </select>
             </label>
-            <label className="grow">
+            <label>
               Prioridad
               <select value={priority} onChange={(e) => setPriority(e.target.value as Priority | '')}>
-                <option value="">Usar sugerencia</option>
+                <option value="">Usar la sugerencia</option>
                 {PRIORITIES.map((p) => <option key={p} value={p}>{PRIORITY_LABEL[p]}</option>)}
               </select>
             </label>
@@ -138,7 +141,9 @@ export default function Report() {
         </div>
 
         {error && <p className="error" role="alert">{error}</p>}
-        <button className="btn btn-primary" disabled={busy}>{busy ? 'Enviando…' : 'Enviar reporte'}</button>
+        <div className="form-actions">
+          <button className="btn btn-primary" disabled={busy}>{busy ? 'Enviando…' : 'Enviar reporte'}</button>
+        </div>
       </form>
     </div>
   )
