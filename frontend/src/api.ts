@@ -1,22 +1,14 @@
-import type {
-  Incident,
-  IncidentDetail,
-  Location,
-  Metrics,
-  Suggestion,
-  User,
-} from './types'
+import { ApiError, type Api } from './apiTypes'
+import { createDemoApi } from './demo/demoApi'
+import type { Incident, IncidentDetail, Location, Metrics, Suggestion, User } from './types'
+
+export { ApiError }
+
+/** En la demo pública (GitHub Pages) no hay backend: se usa una API simulada. */
+export const DEMO_MODE = import.meta.env.VITE_DEMO === 'true'
 
 const BASE = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') ?? ''
 const TOKEN_KEY = 'reparo.token'
-
-export class ApiError extends Error {
-  status: number
-  constructor(status: number, message: string) {
-    super(message)
-    this.status = status
-  }
-}
 
 export const tokenStore = {
   get(): string | null {
@@ -63,9 +55,9 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   return body as T
 }
 
-export const fileUrl = (path: string) => `${BASE}${path}`
+export const fileUrl = (path: string) => (path.startsWith('blob:') ? path : `${BASE}${path}`)
 
-export const api = {
+const httpApi: Api = {
   login: (email: string, password: string) =>
     request<{ access_token: string }>('/api/auth/login', {
       method: 'POST',
@@ -99,3 +91,5 @@ export const api = {
     }),
   metrics: () => request<Metrics>('/api/metrics'),
 }
+
+export const api: Api = DEMO_MODE ? createDemoApi(() => tokenStore.get()) : httpApi

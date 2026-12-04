@@ -9,6 +9,8 @@
 
 **Sistema de reportes y mantención de infraestructura escolar con clasificación por IA.**
 
+🔗 **Demo en vivo:** https://nacho12123.github.io/reparo/ (entra con cualquiera de los perfiles de demostración)
+
 En muchos colegios, los problemas de infraestructura se informan de palabra, por correo o en un cuaderno. Los reportes se pierden, nadie sabe qué es urgente y no hay datos para planificar. Reparo resuelve eso:
 
 1. **Un docente reporta** el problema en segundos, con foto y ubicación.
@@ -47,6 +49,8 @@ docker-compose.yml   PostgreSQL + API + frontend servido con nginx
 ```
 
 La documentación interactiva de la API (Swagger) queda en `/docs` del backend.
+
+**Sobre la demo en vivo:** GitHub Pages solo sirve archivos estáticos, así que la demo se compila con `VITE_DEMO=true`. En ese modo, el frontend usa una API simulada (`frontend/src/demo/`) con las mismas reglas de permisos, clasificación, historial y métricas que el backend, y guarda los cambios en el navegador. Las dos APIs comparten el mismo contrato (`frontend/src/apiTypes.ts`).
 
 ## Cómo ejecutarlo
 
@@ -96,7 +100,7 @@ cd frontend && npm test       # utilidades y componentes con Vitest + Testing Li
 
 - Plano interactivo del establecimiento para marcar la ubicación exacta.
 - Notificaciones por correo al asignar y resolver.
-- Migraciones con Alembic y despliegue público de la demo.
+- Migraciones con Alembic y despliegue del backend real (por ejemplo, en Render).
 - Clasificación a partir de la foto con un modelo de visión.
 
 ## Autor

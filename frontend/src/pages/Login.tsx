@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { DEMO_MODE } from '../api'
 import { useAuth } from '../useAuth'
 
 const DEMO = [
@@ -65,7 +66,9 @@ export default function Login() {
         </form>
 
         <div className="demo">
-          <p className="muted">Prueba la demo con un perfil:</p>
+          <p className="muted">
+            {DEMO_MODE ? 'Demo en vivo: entra con un perfil (contraseña demo1234).' : 'Prueba la demo con un perfil:'}
+          </p>
           <div className="demo-grid">
             {DEMO.map((d) => (
               <button key={d.email} className="demo-btn" disabled={busy} onClick={() => void enter(d.email, 'demo1234')}>

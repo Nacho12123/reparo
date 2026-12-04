@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 import { BrowserRouter, Navigate, NavLink, Route, Routes } from 'react-router-dom'
+import { DEMO_MODE } from './api'
 import { AuthProvider } from './auth'
+import { resetDemo } from './demo/demoApi'
 import { useAuth } from './useAuth'
 import { ROLE_LABEL } from './labels'
 import Dashboard from './pages/Dashboard'
@@ -15,6 +17,7 @@ function Layout({ children }: { children: ReactNode }) {
   const canSeeMetrics = user?.role === 'admin' || user?.role === 'technician'
   return (
     <div className="shell">
+      {DEMO_MODE && <DemoBanner />}
       <header className="topbar">
         <NavLink to="/" className="brand">
           <span className="brand-mark">R</span> Reparo
@@ -32,6 +35,19 @@ function Layout({ children }: { children: ReactNode }) {
         </div>
       </header>
       <main>{children}</main>
+    </div>
+  )
+}
+
+function DemoBanner() {
+  function reset() {
+    resetDemo()
+    window.location.reload()
+  }
+  return (
+    <div className="demo-banner">
+      Demo: los datos son ficticios y tus cambios se guardan solo en este navegador.
+      <button className="link" onClick={reset}>Reiniciar datos</button>
     </div>
   )
 }

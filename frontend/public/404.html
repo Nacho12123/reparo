@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Reparo</title>
+    <script>
+      // GitHub Pages no conoce las rutas de React: vuelve al inicio guardando la ruta pedida.
+      var base = '/reparo/'
+      var path = location.pathname.indexOf(base) === 0 ? location.pathname.slice(base.length) : ''
+      location.replace(base + '?ruta=' + encodeURIComponent(path + location.search))
+    </script>
+  </head>
+</html>
